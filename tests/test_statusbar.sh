@@ -18,7 +18,7 @@ fail() { echo "  ✘ $1" >&2; exit 1; }
 
 # ---------- 1/10 安装 (jq 后端) ----------
 export CLAUDE_DIR="$TMP/claude-jq"
-echo "==> 1/10 安装 (CLAUDE_DIR=$CLAUDE_DIR, jq 后端)"
+echo "==> 1/13 安装 (CLAUDE_DIR=$CLAUDE_DIR, jq 后端)"
 bash "$ROOT/scripts/install.sh" >/dev/null || fail "install.sh 失败"
 [ -f "$CLAUDE_DIR/statusbar-git-link.sh" ] || fail "状态栏脚本未部署";  pass "脚本已部署"
 jq -e '.statusLine.type=="command" and (.statusLine.command|contains("statusbar-git-link.sh"))' "$CLAUDE_DIR/settings.json" >/dev/null || fail "statusLine 未配置"
@@ -26,7 +26,7 @@ pass "statusLine 已写入 settings.json"
 [ -L "$CLAUDE_DIR/skills/claude-code-status" ] || fail "skill 软链接未注册";  pass "skill 软链接已注册"
 
 # ---------- 2/10 幂等 + 保留已有配置键 ----------
-echo "==> 2/10 安装幂等 + 保留已有配置"
+echo "==> 2/13 安装幂等 + 保留已有配置"
 jq '.theme="solarized" | .model="opulus"' "$CLAUDE_DIR/settings.json" > "$TMP/s2.json" && mv "$TMP/s2.json" "$CLAUDE_DIR/settings.json"
 bash "$ROOT/scripts/install.sh" >/dev/null || fail "重复安装失败";  pass "重复安装 OK"
 [ "$(jq -r '.statusLine.command' "$CLAUDE_DIR/settings.json")" = "bash $CLAUDE_DIR/statusbar-git-link.sh" ] || fail "statusLine 指向不符"
@@ -35,7 +35,7 @@ jq -e '.theme=="solarized" and .model=="opulus"' "$CLAUDE_DIR/settings.json" >/d
 pass "已有配置键(theme/model)保留"
 
 # ---------- 3/10 状态栏实际输出 ----------
-echo "==> 3/10 状态栏实际输出 (带 server-url.txt)"
+echo "==> 3/13 状态栏实际输出 (带 server-url.txt)"
 PROJ="$TMP/proj"; mkdir -p "$PROJ"
 printf 'web|http://192.168.1.83:8080\napi|http://192.168.1.83:8081\n' > "$PROJ/server-url.txt"
 out="$(CLAUDE_PROJECT_DIR="$PROJ" bash "$CLAUDE_DIR/statusbar-git-link.sh")"
@@ -51,7 +51,7 @@ esac
   || fail "名称前缀进入链接: $out"
 
 # ---------- 4/10 边界: 纯 URL / 末行无换行 / 注释空行 / 空白修剪 ----------
-echo "==> 4/10 server-url.txt 边界情形"
+echo "==> 4/13 server-url.txt 边界情形"
 PROJ2="$TMP/proj2"; mkdir -p "$PROJ2"
 printf '# 注释行\n\n  http://192.168.1.83:9000  \napi|  http://192.168.1.83:9001\nlast|http://192.168.1.83:9002' > "$PROJ2/server-url.txt"
 out2="$(CLAUDE_PROJECT_DIR="$PROJ2" bash "$CLAUDE_DIR/statusbar-git-link.sh")"
@@ -65,7 +65,7 @@ esac
 [[ "$out2" == *"api: "* ]] && pass "带名称条目正常" || fail "带名称条目缺失"
 
 # ---------- 5/10 校验 + 卸载 (jq) ----------
-echo "==> 5/10 verify + uninstall (jq)"
+echo "==> 5/13 verify + uninstall (jq)"
 bash "$ROOT/scripts/verify.sh" >/dev/null || fail "verify.sh 失败";  pass "verify.sh 通过"
 bash "$ROOT/scripts/uninstall.sh" >/dev/null || fail "uninstall.sh 失败"
 jq -e 'has("statusLine")' "$CLAUDE_DIR/settings.json" >/dev/null && fail "卸载后 statusLine 仍在";  pass "statusLine 已移除"
@@ -73,9 +73,9 @@ jq -e '.theme=="solarized"' "$CLAUDE_DIR/settings.json" >/dev/null || fail "卸�
 [ -f "$CLAUDE_DIR/statusbar-git-link.sh" ] && fail "卸载后脚本仍在";  pass "脚本已删除"
 [ -L "$CLAUDE_DIR/skills/claude-code-status" ] && fail "卸载后 skill 链接仍在";  pass "skill 软链接已移除"
 
-# ---------- 6/10 python3 后端完整生命周期 ----------
+# ---------- 6/13 python3 后端完整生命周期 ----------
 export CLAUDE_DIR="$TMP/claude-py"
-echo "==> 6/10 python3 后端完整生命周期"
+echo "==> 6/13 python3 后端完整生命周期"
 export CCS_JSON_BACKEND=python3
 bash "$ROOT/scripts/install.sh" >/dev/null || fail "[py] 安装失败"
 python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["statusLine"]["command"]=="bash %s/statusbar-git-link.sh" % sys.argv[2]' "$CLAUDE_DIR/settings.json" "$CLAUDE_DIR" || fail "[py] settings 写入异常"
@@ -86,9 +86,9 @@ python3 -c 'import json,sys; assert "statusLine" not in json.load(open(sys.argv[
 pass "[py] 卸载成功"
 unset CCS_JSON_BACKEND
 
-# ---------- 7/10 statusbar 环境变量定制 ----------
+# ---------- 7/13 statusbar 环境变量定制 ----------
 # 7-9 节直接跑仓库里的脚本(不经安装, 与安装状态解耦)
-echo "==> 7/10 statusbar 环境变量定制"
+echo "==> 7/13 statusbar 环境变量定制"
 PROJ3="$TMP/proj3"; mkdir -p "$PROJ3"
 printf '; 分号注释\nweb@http://192.168.1.83:7001\napi@http://192.168.1.83:7002\n' > "$PROJ3/urls.txt"
 out3="$(STATUSBAR_URL_FILE=urls.txt STATUSBAR_URL_SEP='@' STATUSBAR_ENTRY_SEP=';;' STATUSBAR_COMMENT=';' CLAUDE_PROJECT_DIR="$PROJ3" bash "$ROOT/scripts/statusbar-git-link.sh")"
@@ -98,8 +98,8 @@ case "$out3" in
 esac
 [[ "$out3" != *"分号注释"* ]] && pass "自定义注释字符生效" || fail "自定义注释字符未生效: $out3"
 
-# ---------- 8/10 git 远程 → 超链接 ----------
-echo "==> 8/10 git 远程转超链接"
+# ---------- 8/13 git 远程 → 超链接 ----------
+echo "==> 8/13 git 远程转超链接"
 if command -v git >/dev/null 2>&1; then
   PROJ4="$TMP/proj4"; mkdir -p "$PROJ4"; git -C "$PROJ4" init -q
   git -C "$PROJ4" remote add origin git@github.com:acme/demo.git
@@ -111,14 +111,14 @@ else
   pass "git 不可用, 跳过"
 fi
 
-# ---------- 9/10 无 server-url.txt 时正常 ----------
-echo "==> 9/10 无 server-url.txt 时输出正常"
+# ---------- 9/13 无 server-url.txt 时正常 ----------
+echo "==> 9/13 无 server-url.txt 时输出正常"
 PROJ5="$TMP/proj5"; mkdir -p "$PROJ5"
 out5="$(CLAUDE_PROJECT_DIR="$PROJ5" bash "$ROOT/scripts/statusbar-git-link.sh")"
-[[ "$out5" == *" | proj5" && "$out5" != *"://"* ]] && pass "无 URL 文件时仅显示主机名+项目名" || fail "无 URL 文件输出异常: $out5"
+[[ "$out5" == *" | proj5" && "$out5" != *"://"* ]] && pass "无 URL 文件时仅显示启动器段+项目名" || fail "无 URL 文件输出异常: $out5"
 
-# ---------- 10/10 CLI 选项与 --dry-run 无副作用 ----------
-echo "==> 10/10 CLI 选项与 --dry-run 无副作用"
+# ---------- 10/13 CLI 选项与 --dry-run 无副作用 ----------
+echo "==> 10/13 CLI 选项与 --dry-run 无副作用"
 export CLAUDE_DIR="$TMP/claude-cli"
 bash "$ROOT/scripts/install.sh" --version | grep -Eq '^claude-code-status [0-9]+\.[0-9]+\.[0-9]+' || fail "--version 输出异常: $(bash "$ROOT/scripts/install.sh" --version)"
 pass "--version 输出版本号"
@@ -137,9 +137,9 @@ pass "dry-run 卸载无副作用"
 bash "$ROOT/scripts/install.sh" --bogus >/dev/null 2>&1 || fail "未知参数不应导致失败"
 pass "未知参数仅告警不失败"
 
-# ---------- 11/11 status.sh 安装状态与同步检查 ----------
+# ---------- 11/13 status.sh 安装状态与同步检查 ----------
 export CLAUDE_DIR="$TMP/claude-status"
-echo "==> 11/11 status.sh 安装状态与同步检查"
+echo "==> 11/13 status.sh 安装状态与同步检查"
 if bash "$ROOT/scripts/status.sh" >/dev/null 2>&1; then fail "未安装时 status.sh 应非零退出"; else pass "未安装时 status.sh 报告缺失(非零)"; fi
 bash "$ROOT/scripts/install.sh" >/dev/null || fail "安装失败"
 bash "$ROOT/scripts/status.sh" >/dev/null || fail "安装后 status.sh 应为零退出"
@@ -149,8 +149,8 @@ printf '\n# drift\n' >> "$CLAUDE_DIR/statusbar-git-link.sh"
 if bash "$ROOT/scripts/status.sh" >/dev/null 2>&1; then fail "脚本漂移时 status.sh 应非零"; else pass "脚本漂移时 status.sh 报告过期(非零)"; fi
 if bash "$ROOT/scripts/verify.sh" >/dev/null 2>&1; then fail "脚本漂移时 verify 应失败"; else pass "脚本漂移时 verify 失败(提示重装)"; fi
 
-# ---------- 12/12 模型 ID(stdin 会话 JSON) ----------
-echo "==> 12/12 模型 ID(stdin 会话 JSON 的 model.id)"
+# ---------- 12/13 模型 ID(stdin 会话 JSON) ----------
+echo "==> 12/13 模型 ID(stdin 会话 JSON 的 model.id)"
 PROJ6="$TMP/proj6"; mkdir -p "$PROJ6"
 printf 'web|http://192.168.1.83:8080\n' > "$PROJ6/server-url.txt"
 JSON6='{"model":{"id":"claude-opus-5","display_name":"Opus"},"workspace":{"project_dir":"'"$PROJ6"'"}}'
@@ -177,5 +177,53 @@ out6d="$(printf '%s' "$JSON6" | env -u CLAUDE_PROJECT_DIR bash "$ROOT/scripts/st
   && pass "项目目录从会话 JSON 回退且模型 ID 在行首" \
   || fail "JSON 回退项目目录失败: $out6d"
 
+# ---------- 13/13 第二段: 启动脚本名 ----------
+echo "==> 13/13 启动脚本名(STATUSBAR_LAUNCHER)与回退"
+PROJ7="$TMP/proj7"; mkdir -p "$PROJ7"
+# 显式变量优先, 取 basename
+out7="$(CLAUDE_PROJECT_DIR="$PROJ7" STATUSBAR_LAUNCHER=/opt/tools/cc-commandcode-001 \
+        bash "$ROOT/scripts/statusbar-git-link.sh" </dev/null)"
+[[ "$out7" == "cc-commandcode-001 | proj7"* ]] \
+  && pass "第二段显示 STATUSBAR_LAUNCHER 的脚本名(basename)" \
+  || fail "启动器名未生效: $out7"
+# 变量缺失 + 自动反查关闭 → 回退主机名
+out7b="$(CLAUDE_PROJECT_DIR="$PROJ7" STATUSBAR_LAUNCHER_AUTO=0 \
+         bash "$ROOT/scripts/statusbar-git-link.sh" </dev/null)"
+[[ "$out7b" == "$(hostname -s) | proj7"* ]] \
+  && pass "无变量时回退主机名" \
+  || fail "主机名回退异常: $out7b"
+# 变量缺失 + 自动反查关闭 + 禁止回退 → 该段省略
+out7c="$(CLAUDE_PROJECT_DIR="$PROJ7" STATUSBAR_LAUNCHER_AUTO=0 STATUSBAR_HOST_AS_FALLBACK=0 \
+         bash "$ROOT/scripts/statusbar-git-link.sh" </dev/null)"
+[[ "$out7c" == "proj7" || "$out7c" == "proj7 | "* ]] \
+  && pass "禁止回退时省略第二段" \
+  || fail "省略第二段异常: $out7c"
+# 祖先链反查: 用一个假启动器脚本(名为 cc-kimi-leyi)包住状态栏脚本
+FAKE_BIN="$TMP/fakebin"; mkdir -p "$FAKE_BIN"
+cat > "$FAKE_BIN/cc-kimi-leyi" <<FAKE
+#!/usr/bin/env bash
+CLAUDE_PROJECT_DIR="$PROJ7" bash "$ROOT/scripts/statusbar-git-link.sh" </dev/null
+FAKE
+chmod +x "$FAKE_BIN/cc-kimi-leyi"
+out7d="$(STATUSBAR_LAUNCHER_NAMES=cc-kimi-leyi "$FAKE_BIN/cc-kimi-leyi")"
+[[ "$out7d" == "cc-kimi-leyi | proj7"* ]] \
+  && pass "未设变量时从祖先进程(argv0)反查到启动器名" \
+  || fail "祖先链反查失败: $out7d"
+# "bash /path/cc-xxx" 形式(解释器 + 脚本参数)也能认出
+cat > "$FAKE_BIN/wrapper" <<FAKE
+#!/usr/bin/env bash
+exec bash "$FAKE_BIN/cc-kimi-leyi"
+FAKE
+chmod +x "$FAKE_BIN/wrapper"
+out7e="$(STATUSBAR_LAUNCHER_NAMES=cc-kimi-leyi "$FAKE_BIN/wrapper")"
+[[ "$out7e" == "cc-kimi-leyi | proj7"* ]] \
+  && pass "解释器+脚本名形式的祖先也能识别" \
+  || fail "解释器形式反查失败: $out7e"
+# STATUSBAR_LAUNCHER_AUTO=0 时不做反查
+out7f="$(STATUSBAR_LAUNCHER_NAMES=cc-kimi-leyi STATUSBAR_LAUNCHER_AUTO=0 "$FAKE_BIN/cc-kimi-leyi")"
+[[ "$out7f" == "$(hostname -s) | proj7"* ]] \
+  && pass "STATUSBAR_LAUNCHER_AUTO=0 时不反查" \
+  || fail "关闭反查未生效: $out7f"
+
 echo ""
-echo "✔ 冒烟测试全部通过 (12/12)"
+echo "✔ 冒烟测试全部通过 (13/13)"

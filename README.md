@@ -2,14 +2,14 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-An installable, configurable [Claude Code](https://claude.com/claude-code) status line, packaged as a skill. It shows the **current model ID**, the **hostname**, a **clickable git repository link**, and **clickable LAN service URLs**, and one skill handles install, configuration, verification, and uninstall.
+An installable, configurable [Claude Code](https://claude.com/claude-code) status line, packaged as a skill. It shows the **current model ID**, the **launcher script name** (falling back to the hostname), a **clickable git repository link**, and **clickable LAN service URLs**, and one skill handles install, configuration, verification, and uninstall.
 
 Website: <https://vibe-coding-labs.github.io/claude-code-status-skills/>
 
 ## What it looks like
 
 ```
-claude-opus-5 | local-server-002 | PaiMian | backend: http://192.168.1.83:30816 | pc: http://192.168.1.83:8080
+deepseek-v4.1-flash | cc-commandcode-001 | PaiMian | backend: http://192.168.1.83:30816 | pc: http://192.168.1.83:8080
 ```
 
 - `claude-opus-5` — the model ID the current session is using, read from `model.id` in the session JSON Claude Code passes to the status line command. The segment is omitted when it cannot be determined.

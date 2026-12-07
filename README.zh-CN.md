@@ -2,19 +2,43 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-一个可安装、可配置的 [Claude Code](https://claude.com/claude-code) 状态栏（statusline），封装为一个 skill。状态栏展示**当前模型 ID**、**主机名**、**可点击的 git 仓库链接**和**可点击的局域网服务 URL**，安装、配置、校验与卸载都由这一个 skill 完成。
+一个可安装、可配置的 [Claude Code](https://claude.com/claude-code) 状态栏（statusline），封装为一个 skill。状态栏展示**当前模型 ID**、**启动脚本名**（取不到时回退主机名）、**可点击的 git 仓库链接**和**可点击的局域网服务 URL**，安装、配置、校验与卸载都由这一个 skill 完成。
 
 官网：<https://vibe-coding-labs.github.io/claude-code-status-skills/>
 
 ## 效果
 
 ```
-claude-opus-5 | local-server-002 | PaiMian | backend: http://192.168.1.83:30816 | pc: http://192.168.1.83:8080
+deepseek-v4.1-flash | cc-commandcode-001 | PaiMian | backend: http://192.168.1.83:30816 | pc: http://192.168.1.83:8080
 ```
 
-- `claude-opus-5` — 当前会话正在使用的模型 ID，取自 Claude Code 传给 statusline 命令的会话 JSON 的 `model.id`；取不到时该段省略。
+- `deepseek-v4.1-flash` — 当前会话正在使用的模型 ID，取自 Claude Code 传给 statusline 命令的会话 JSON 的 `model.id`；取不到时该段省略。
+- `cc-commandcode-001` — 启动本会话的脚本名。启动器与「多套 API 凭据/中转站」通常一一对应，比主机名更能说明这个会话在走哪条链路。取值顺序见下文「启动脚本名」。
 - `PaiMian` — 可点击的 git 仓库链接（自动解析 `git remote`，SSH 与 HTTPS 都支持）。
 - `backend: http://…` — 可点击的局域网服务 URL（由 `server-url.txt` 声明，仅 URL 本体为超链接，名称前缀为普通文本）。
+
+## 启动脚本名（状态栏第二段）
+
+状态栏的第二段默认显示启动本会话的脚本名（如 `cc-commandcode-001`、`st-cc-003`、`sub2api-cc-opencode`），让同一台机器上并行的多个会话一眼区分开。解析顺序：
+
+1. 环境变量 `STATUSBAR_LAUNCHER`（启动器 `export` 它，最可靠）；
+2. 祖先进程链上的 `STATUSBAR_LAUNCHER` 或已知启动器的 argv0（最多回溯 8 层，只读 `/proc`，不扫目录）；
+3. 都没有时回退主机名。
+
+在自己的启动器里加一行即可启用：
+
+```bash
+export STATUSBAR_LAUNCHER="$(basename "$0")"    # 软链启动时也能显示实际命令名
+```
+
+相关环境变量：
+
+| 变量 | 默认 | 说明 |
+|------|------|------|
+| `STATUSBAR_LAUNCHER` | 空 | 显式指定显示名（取 basename）；设置后不再自动反查 |
+| `STATUSBAR_LAUNCHER_AUTO` | `1` | 未显式设置时是否自动反查 |
+| `STATUSBAR_LAUNCHER_NAMES` | 内置清单 | 冒号分隔的已知启动器名，用于按 argv0 匹配 |
+| `STATUSBAR_HOST_AS_FALLBACK` | `1` | 启动器取不到时回退主机名；设 `0` 则省略该段 |
 
 ## 安装
 
