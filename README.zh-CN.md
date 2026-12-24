@@ -134,7 +134,8 @@ doc|http://192.168.1.83:8081/swagger-ui.html
 | `CLAUDE_DIR` | Claude Code 配置根目录（测试隔离常用） | `~/.claude` |
 | `STATUSBAR_URL_FILE` | 替代 `server-url.txt` 的文件名 | `server-url.txt` |
 | `STATUSBAR_URL_SEP` | 名称与 URL 的分隔符 | `\|` |
-| `STATUSBAR_ENTRY_SEP` | 多个 URL 条目的间隔符 | ` \| ` |
+| `STATUSBAR_ENTRY_SEP` | 多个 URL 条目的间隔符；设为 `\n` 则每条独占一行 | ` \| ` |
+| `STATUSBAR_ANCHOR_MARK` | vibe-anchor 托管会话在启动器段尾的标记 | `[va]` |
 | `STATUSBAR_COMMENT` | 注释行前缀 | `#` |
 | `CCS_JSON_BACKEND` | 强制 JSON 后端：`jq` / `python3`（空为自动） | 自动 |
 

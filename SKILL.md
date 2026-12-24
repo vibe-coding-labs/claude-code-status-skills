@@ -13,8 +13,8 @@ description: 安装、配置、校验、卸载 Claude Code 状态栏(statusline)
 
 - **git 仓库链接**：自动从项目 `git remote` 解析（SSH/HTTPS 形式均支持）。
 - **模型 ID**：当前会话正在使用的模型，取自 Claude Code 传给 statusline 命令的 stdin JSON 的 `model.id`（如 `claude-opus-5`）；取不到（无 stdin、字段缺失）时该段省略。
-- **启动脚本名**：第二段显示启动本会话的脚本名（如 `cc-commandcode-001`），便于区分同机并行的多套凭据/中转链路。启动器 `export STATUSBAR_LAUNCHER` 即可指定；未设置时自动探测祖先进程（最多 8 层），再取不到回退主机名。相关变量：`STATUSBAR_LAUNCHER`、`STATUSBAR_LAUNCHER_AUTO`、`STATUSBAR_LAUNCHER_NAMES`、`STATUSBAR_HOST_AS_FALLBACK`。
-- **局域网服务 URL**：由项目根目录的 `server-url.txt` 声明，每行一个入口；仅 URL 本体为超链接，名称前缀为普通文本。
+- **启动脚本名**：第二段显示启动本会话的脚本名（如 `cc-commandcode-001`），便于区分同机并行的多套凭据/中转链路。vibe-anchor 托管的会话会在段尾追加 `[va]` 标记（如 `cc-opendesign-003[va]`；由 `VIBE_ANCHOR_SESSION` 或 `TMUX` 指向 va socket 判断），非托管会话无此标记；可用 `STATUSBAR_ANCHOR_MARK` 改标记文本。启动器 `export STATUSBAR_LAUNCHER` 即可指定；未设置时自动探测祖先进程（最多 8 层），再取不到回退主机名。相关变量：`STATUSBAR_LAUNCHER`、`STATUSBAR_LAUNCHER_AUTO`、`STATUSBAR_LAUNCHER_NAMES`、`STATUSBAR_HOST_AS_FALLBACK`。
+- **局域网服务 URL**：由项目根目录的 `server-url.txt` 声明，每行一个入口；仅 URL 本体为超链接，名称前缀为普通文本。状态栏是单行，超出终端宽度会被 `…` 截断；多入口且想每条都完整可点，可在 statusLine 命令前加 `STATUSBAR_ENTRY_SEP='\n'` 让每条入口独占一行（Claude Code 支持多行 statusline）。
 
 ## server-url.txt 格式（项目级配置）
 
@@ -93,7 +93,7 @@ Run: `bash scripts/uninstall.sh`
 | `CLAUDE_DIR` | Claude Code 配置根目录（测试隔离常用） | `~/.claude` |
 | `STATUSBAR_URL_FILE` | `server-url.txt` 的文件名 | `server-url.txt` |
 | `STATUSBAR_URL_SEP` | 名称与 URL 的分隔符 | `\|` |
-| `STATUSBAR_ENTRY_SEP` | 多个 URL 条目的间隔符 | ` \| ` |
+| `STATUSBAR_ENTRY_SEP` | 多个 URL 条目的间隔符；设为 `\n` 则每条独占一行 | ` \| ` |
 | `STATUSBAR_COMMENT` | 注释行前缀 | `#` |
 | `CCS_JSON_BACKEND` | 强制 JSON 后端：`jq` / `python3`（空为自动） | 自动 |
 

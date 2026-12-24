@@ -11,20 +11,28 @@
 # 可配置环境变量(均有默认值, 覆盖后全局生效):
 #   STATUSBAR_URL_FILE        server-url.txt 文件名   (默认 server-url.txt)
 #   STATUSBAR_URL_SEP         名称与 URL 分隔符        (默认 |)
-#   STATUSBAR_ENTRY_SEP       多个 URL 条目的间隔符    (默认 " | ")
+#   STATUSBAR_ENTRY_SEP       多个 URL 条目的间隔符    (默认 " | "; 设为 \n 则每条一行)
 #   STATUSBAR_COMMENT         注释行前缀              (默认 #)
 #   STATUSBAR_LAUNCHER        显式指定启动脚本名(最可靠, 建议启动器 export 它)
 #   STATUSBAR_LAUNCHER_AUTO   自动反查开关 0/1        (默认 1; 0 时只认 STATUSBAR_LAUNCHER)
 #   STATUSBAR_HOST_AS_FALLBACK 启动器取不到时是否回退主机名 (默认 1; 0 则省略该段)
+#   STATUSBAR_ANCHOR_MARK      vibe-anchor 托管会话在启动器段后的标记 (默认 "[va]")
+#   VIBE_ANCHOR_SESSION        vibe-anchor 启动脚本注入; 有值(或 TMUX socket 名为 va)即视为托管会话
 
 set -euo pipefail
 
 URL_FILE="${STATUSBAR_URL_FILE:-server-url.txt}"
 URL_SEP="${STATUSBAR_URL_SEP:-|}"
+# ENTRY_SEP 允许写 \n(字面两字符)表示换行: 每个 URL 条目独占一行, 单行状态栏超宽被 … 截断的问题
+# 在多入口项目里就不存在了。默认仍是 " | "(单行)。
 ENTRY_SEP="${STATUSBAR_ENTRY_SEP:- | }"
+case "$ENTRY_SEP" in
+  *'\n'*) ENTRY_SEP="${ENTRY_SEP//\\n/$'\n'}" ;;
+esac
 COMMENT="${STATUSBAR_COMMENT:-#}"
 LAUNCHER_AUTO="${STATUSBAR_LAUNCHER_AUTO:-1}"
 HOST_FALLBACK="${STATUSBAR_HOST_AS_FALLBACK:-1}"
+ANCHOR_MARK="${STATUSBAR_ANCHOR_MARK:-[va]}"
 # 已知启动器清单(冒号分隔): 祖先链反查时用来确认 argv0 确实是本机启动器。
 # 用 STATUSBAR_LAUNCHER_NAMES 覆盖; 本机新增启动器时把它加进来即可(或让启动器自己
 # export STATUSBAR_LAUNCHER, 那样根本用不到这份清单)。
@@ -186,17 +194,30 @@ sb_known_launcher() {
   return 1
 }
 
-# 状态栏第二段文本: 启动脚本名; 取不到时按配置回退主机名(默认)或省略该段(空)
+# 当前 Claude 会话是否由 vibe-anchor 托管:
+#   1) vibe-anchor 的启动脚本 export 了 VIBE_ANCHOR_SESSION=va-...；
+#   2) 兜底看 TMUX socket 路径是否是 vibe-anchor 的独立 server（/tmp/tmux-<uid>/va）。
+sb_is_anchored() {
+  [ -n "${VIBE_ANCHOR_SESSION:-}" ] && return 0
+  case "${TMUX:-}" in
+    */va,*) return 0 ;;
+  esac
+  return 1
+}
+
+# 状态栏第二段文本: 启动脚本名; 取不到时按配置回退主机名(默认)或省略该段(空)。
+# 若会话由 vibe-anchor 托管，在段尾追加标记（默认 [va]），一眼区分托管与否。
 sb_launcher_label() {
-  local v=""
+  local v="" mark=""
+  if sb_is_anchored; then mark="$ANCHOR_MARK"; fi
   if [ -n "${STATUSBAR_LAUNCHER:-}" ]; then
-    sb_clean_name "$STATUSBAR_LAUNCHER"; return 0
-  fi
-  if [ "$LAUNCHER_AUTO" = 1 ]; then
+    v="$(sb_clean_name "$STATUSBAR_LAUNCHER")"
+  elif [ "$LAUNCHER_AUTO" = 1 ]; then
     v="$(sb_launcher_from_procs)"
-    [ -n "$v" ] && { printf '%s' "$v"; return 0; }
   fi
-  if [ "$HOST_FALLBACK" = 1 ]; then hostname -s 2>/dev/null || true; fi
+  if [ -z "$v" ] && [ "$HOST_FALLBACK" = 1 ]; then hostname -s 2>/dev/null || true; fi
+  [ -n "$mark" ] && { printf '%s%s' "$v" "$mark"; return 0; }
+  printf '%s' "$v"
 }
 
 # 解析 git remote.origin.url → 可点击的 https 链接(支持 worktree/submodule 的 .git 文件)

@@ -98,6 +98,26 @@ case "$out3" in
 esac
 [[ "$out3" != *"分号注释"* ]] && pass "自定义注释字符生效" || fail "自定义注释字符未生效: $out3"
 
+# ---------- 7b/13 ENTRY_SEP=\n 每条 URL 独占一行 ----------
+# 状态栏是单行时超宽会被 … 截断; 多入口项目把分隔符设为 \n 即可每行一条, 每条都能完整可点。
+echo "==> 7b/13 STATUSBAR_ENTRY_SEP=\\n 让每条 URL 独占一行"
+PROJ3b="$TMP/proj3b"; mkdir -p "$PROJ3b"
+printf 'web|https://sophia.example.cn\nlan|http://192.168.1.83:8321\n' > "$PROJ3b/server-url.txt"
+out3b="$(STATUSBAR_ENTRY_SEP='\n' CLAUDE_PROJECT_DIR="$PROJ3b" bash "$ROOT/scripts/statusbar-git-link.sh" </dev/null)"
+case "$out3b" in
+  *$'\nlan: '*) pass "两条入口分处两行(第二行以 lan: 开头)" ;;
+  *) fail "ENTRY_SEP 换行未生效: $out3b" ;;
+esac
+[[ "$out3b" == *"web: ${ESC}]8;;https://sophia.example.cn${BEL}https://sophia.example.cn${ESC}]8;;${BEL}"* ]] \
+  && pass "分行后超链接仍完整" \
+  || fail "分行后超链接异常: $out3b"
+# 默认仍是单行
+out3c="$(CLAUDE_PROJECT_DIR="$PROJ3b" bash "$ROOT/scripts/statusbar-git-link.sh" </dev/null)"
+[[ "$out3c" == *" | lan: "* && "$out3c" != *$'\n'* ]] \
+  && pass "默认仍为单行 ' | ' 分隔" \
+  || fail "默认分隔被改变: $out3c"
+
+
 # ---------- 8/13 git 远程 → 超链接 ----------
 echo "==> 8/13 git 远程转超链接"
 if command -v git >/dev/null 2>&1; then
@@ -179,6 +199,8 @@ out6d="$(printf '%s' "$JSON6" | env -u CLAUDE_PROJECT_DIR bash "$ROOT/scripts/st
 
 # ---------- 13/13 第二段: 启动脚本名 ----------
 echo "==> 13/13 启动脚本名(STATUSBAR_LAUNCHER)与回退"
+# 测试可能被包在带 STATUSBAR_LAUNCHER 的会话里(如在 statusline 自身的会话中), 先清掉再测回退
+unset STATUSBAR_LAUNCHER STATUSBAR_LAUNCHER_AUTO
 PROJ7="$TMP/proj7"; mkdir -p "$PROJ7"
 # 显式变量优先, 取 basename
 out7="$(CLAUDE_PROJECT_DIR="$PROJ7" STATUSBAR_LAUNCHER=/opt/tools/cc-commandcode-001 \
@@ -225,5 +247,24 @@ out7f="$(STATUSBAR_LAUNCHER_NAMES=cc-kimi-leyi STATUSBAR_LAUNCHER_AUTO=0 "$FAKE_
   && pass "STATUSBAR_LAUNCHER_AUTO=0 时不反查" \
   || fail "关闭反查未生效: $out7f"
 
+# vibe-anchor 托管会话标记: VIBE_ANCHOR_SESSION 存在时在启动器段追加 [va]
+out8="$(env -u TMUX CLAUDE_PROJECT_DIR="$PROJ7" STATUSBAR_LAUNCHER=cc-opendesign-003 VIBE_ANCHOR_SESSION=va-proj7-abc12345 \
+        bash "$ROOT/scripts/statusbar-git-link.sh" </dev/null)"
+[[ "$out8" == "cc-opendesign-003[va] | proj7"* ]] \
+  && pass "vibe-anchor 托管会话在启动器段追加 [va]" \
+  || fail "vibe-anchor 标记异常: $out8"
+# 非托管会话不加标记（显式清空 VIBE_ANCHOR_SESSION 与 TMUX）
+out8b="$(env -u TMUX -u VIBE_ANCHOR_SESSION CLAUDE_PROJECT_DIR="$PROJ7" STATUSBAR_LAUNCHER=cc-opendesign-003 \
+         bash "$ROOT/scripts/statusbar-git-link.sh" </dev/null)"
+[[ "$out8b" == "cc-opendesign-003 | proj7"* && "$out8b" != *"[va]"* ]] \
+  && pass "非托管会话不加 [va] 标记" \
+  || fail "非托管会话误加标记: $out8b"
+# 兜底: TMUX 指向 va socket 时也识别为托管
+out8c="$(env -u VIBE_ANCHOR_SESSION TMUX="/tmp/tmux-1000/va,123,0" CLAUDE_PROJECT_DIR="$PROJ7" STATUSBAR_LAUNCHER=cc-opendesign-003 \
+         bash "$ROOT/scripts/statusbar-git-link.sh" </dev/null)"
+[[ "$out8c" == "cc-opendesign-003[va] | proj7"* ]] \
+  && pass "TMUX=va socket 兜底识别为托管会话" \
+  || fail "va socket 兜底失败: $out8c"
+
 echo ""
-echo "✔ 冒烟测试全部通过 (13/13)"
+echo "✔ 冒烟测试全部通过 (15/15)"

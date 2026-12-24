@@ -110,7 +110,8 @@ One project usually needs one to three entries. A quick check: `curl -s -o /dev/
 | `CLAUDE_DIR` | Claude Code config root (handy for isolated tests) | `~/.claude` |
 | `STATUSBAR_URL_FILE` | File name read instead of `server-url.txt` | `server-url.txt` |
 | `STATUSBAR_URL_SEP` | Separator between a name and its URL | `\|` |
-| `STATUSBAR_ENTRY_SEP` | Separator between URL entries | ` \| ` |
+| `STATUSBAR_ENTRY_SEP` | Separator between URL entries; `\n` puts each entry on its own line | ` \| ` |
+| `STATUSBAR_ANCHOR_MARK` | Marker appended to the launcher segment for vibe-anchor managed sessions | `[va]` |
 | `STATUSBAR_COMMENT` | Prefix marking a comment line | `#` |
 | `CCS_JSON_BACKEND` | Force the JSON backend: `jq` or `python3` (empty = auto) | auto |
 
