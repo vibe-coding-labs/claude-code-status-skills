@@ -250,7 +250,7 @@ out7f="$(STATUSBAR_LAUNCHER_NAMES=cc-kimi-leyi STATUSBAR_LAUNCHER_AUTO=0 "$FAKE_
 # vibe-anchor 托管会话标记: VIBE_ANCHOR_SESSION 存在时在启动器段追加 [va]
 out8="$(env -u TMUX CLAUDE_PROJECT_DIR="$PROJ7" STATUSBAR_LAUNCHER=cc-opendesign-003 VIBE_ANCHOR_SESSION=va-proj7-abc12345 \
         bash "$ROOT/scripts/statusbar-git-link.sh" </dev/null)"
-[[ "$out8" == "cc-opendesign-003[va] | proj7"* ]] \
+[[ "$out8" == "cc-opendesign-003 [va] | proj7"* ]] \
   && pass "vibe-anchor 托管会话在启动器段追加 [va]" \
   || fail "vibe-anchor 标记异常: $out8"
 # 非托管会话不加标记（显式清空 VIBE_ANCHOR_SESSION 与 TMUX）
@@ -262,7 +262,7 @@ out8b="$(env -u TMUX -u VIBE_ANCHOR_SESSION CLAUDE_PROJECT_DIR="$PROJ7" STATUSBA
 # 兜底: TMUX 指向 va socket 时也识别为托管
 out8c="$(env -u VIBE_ANCHOR_SESSION TMUX="/tmp/tmux-1000/va,123,0" CLAUDE_PROJECT_DIR="$PROJ7" STATUSBAR_LAUNCHER=cc-opendesign-003 \
          bash "$ROOT/scripts/statusbar-git-link.sh" </dev/null)"
-[[ "$out8c" == "cc-opendesign-003[va] | proj7"* ]] \
+[[ "$out8c" == "cc-opendesign-003 [va] | proj7"* ]] \
   && pass "TMUX=va socket 兜底识别为托管会话" \
   || fail "va socket 兜底失败: $out8c"
 

@@ -32,7 +32,7 @@ esac
 COMMENT="${STATUSBAR_COMMENT:-#}"
 LAUNCHER_AUTO="${STATUSBAR_LAUNCHER_AUTO:-1}"
 HOST_FALLBACK="${STATUSBAR_HOST_AS_FALLBACK:-1}"
-ANCHOR_MARK="${STATUSBAR_ANCHOR_MARK:-[va]}"
+ANCHOR_MARK="${STATUSBAR_ANCHOR_MARK:- [va]}"
 # 已知启动器清单(冒号分隔): 祖先链反查时用来确认 argv0 确实是本机启动器。
 # 用 STATUSBAR_LAUNCHER_NAMES 覆盖; 本机新增启动器时把它加进来即可(或让启动器自己
 # export STATUSBAR_LAUNCHER, 那样根本用不到这份清单)。
